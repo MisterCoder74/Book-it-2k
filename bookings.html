@@ -1,0 +1,1409 @@
+<?php
+// Start the session
+session_start();
+
+$isBlacklisted = isset($_SESSION['isblacklisted']) ? $_SESSION['isblacklisted'] : false;
+$isVip = isset($_SESSION['isvip']) ? $_SESSION['isvip'] : false;
+
+?>
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema di Prenotazione</title>
+<style>
+:root {
+--bg1: rgba(46,125,50,.08);
+--bg2: rgba(14,165,233,.08);
+--card: rgba(255,255,255,.95);
+--text: #1f2937;
+--muted: #6b7280;
+--green-start: #2e7d32;
+--green-mid: #4CAF50;
+--green-end: #8BC34A;
+--border: rgba(2,6,23,.08);
+--shadow: 0 12px 28px rgba(0,0,0,.08);
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+font-family: Arial, sans-serif;
+margin: 0;
+padding: 20px;
+color: var(--text);
+background: linear-gradient(135deg, rgba(46,125,50,.08), rgba(14,165,233,.08) 60%), #f5f5f5;
+min-height: 100%;
+}
+.container {
+max-width: 1200px;
+height: 680px;        
+margin: 0 auto;
+background: rgba(255,255,255,.95);
+padding: 22px;
+border-radius: 12px;
+box-shadow: 0 12px 28px rgba(0,0,0,.08);
+border: 1px solid var(--border);
+backdrop-filter: saturate(1.2) blur(2px);
+position: relative;
+overflow-Y: auto;
+}
+h1, h2 { color: #333; text-align: center; }
+h1 { font-size: 1.9rem; margin: 0 0 12px; }
+h2 { font-size: 1.25rem; margin: 0 0 8px; }
+
+/* User info bar */
+.user-info {
+text-align: right;
+margin-bottom: 20px;
+padding: 12px;
+background-color: #f0f0f0;
+border-radius: 6px;
+border: 1px solid rgba(0,0,0,.05);
+color: #333;
+}
+
+/* Week navigator */
+.week-navigator {
+display: flex;
+justify-content: center;
+align-items: center;
+margin-bottom: 20px;
+}
+.week-navigator button {
+background: linear-gradient(90deg, #2e7d32, #4CAF50);
+border: none;
+color: white;
+padding: 8px 14px;
+text-align: center;
+text-decoration: none;
+display: inline-block;
+font-size: 14px;
+margin: 0 6px;
+cursor: pointer;
+border-radius: 6px;
+transition: transform .2s ease, background .2s ease;
+}
+.week-navigator button:hover { transform: translateY(-1px); background-color: #45a049; }
+.current-week {
+font-weight: bold;
+margin: 0 12px;
+color: #374151;
+}
+
+/* Calendar */
+.calendar {
+width: 100%;
+border-collapse: collapse;
+margin-bottom: 20px;
+}
+.calendar th {
+background-color: #4CAF50;
+color: white;
+padding: 10px;
+text-align: center;
+border: 1px solid #ddd;
+}
+.calendar td {
+border: 1px solid #ddd;
+padding: 6px;
+text-align: center;
+height: 32px;
+cursor: pointer;
+font-size: 12px;
+vertical-align: middle;
+}
+.time-slot {
+width: 80px;
+background-color: #f0f0f0;
+font-weight: bold;
+}
+.free-slot {
+background-color: #e8f5e9;
+}
+.free-slot:hover {
+background-color: #c8e6c9;
+}
+.booked-slot {
+background-color: #ffcdd2;
+cursor: not-allowed;
+padding: 2px 4px;
+}
+.booked-slot.admin-clickable {
+cursor: pointer;
+background-color: #ffcdd2;
+}
+.booked-slot.admin-clickable:hover {
+background-color: #ef9a9a;
+}
+.my-booking {
+background-color: #e1f5fe;
+cursor: not-allowed;
+padding: 2px 4px;
+font-weight: bold;
+color: #0277bd;
+}
+.not-available {
+background-color: #ffcdd2;
+cursor: not-allowed;
+padding: 2px 4px;
+font-weight: bold;
+color: #666;
+}
+
+/* Modals */
+.modal {
+display: none;
+position: fixed;
+z-index: 1;
+left: 0;
+top: 0;
+width: 100%;
+height: 100%;
+overflow: auto;
+background-color: rgba(0, 0, 0, 0.4);
+}
+.modal-content {
+background-color: #fefefe;
+margin: 10% auto;
+padding: 20px;
+border: 1px solid #888;
+width: 60%;
+max-width: 500px;
+border-radius: 8px;
+}
+.close {
+color: #aaa;
+float: right;
+font-size: 28px;
+font-weight: bold;
+cursor: pointer;
+}
+.close:hover { color: black; }
+
+/* Forms */
+.form-group {
+margin-bottom: 15px;
+}
+.form-group label {
+display: block;
+margin-bottom: 5px;
+font-weight: bold;
+}
+.form-group input, .form-group select, .form-group textarea {
+width: 100%;
+padding: 8px;
+border: 1px solid #ddd;
+border-radius: 6px;
+box-sizing: border-box;
+}
+.form-group textarea { height: 80px; resize: vertical; }
+
+.btn {
+background: linear-gradient(90deg, #2e7d32, #4CAF50);
+border: none;
+color: white;
+padding: 10px;
+text-align: center;
+text-decoration: none;
+display: inline-block;
+font-size: 16px;
+margin: 4px 2px;
+cursor: pointer;
+border-radius: 6px;
+width: auto;
+}
+.btn:hover { background-color: #45a049; }
+.btn-danger { background-color: #f44336; }
+.btn-danger:hover { background-color: #d32f2f; }
+.btn-inline { width: auto; display: inline-block; margin: 2px 1%; }
+
+/* Feedback */
+#feedback {
+color: red;
+font-size: .9rem;
+}
+
+/* Logout and quick actions */
+.logout-btn, .mybookings_btn {
+background: linear-gradient(90deg, #2e7d32, #4CAF50);
+padding: 5px 10px;
+font-size: 12px;
+width: auto;
+}
+.logout-btn:hover, .mybookings_btn:hover {
+background-color: #d32f2f;
+}
+
+/* Booking modal specifics */
+.bookingmodal {
+position: fixed;
+z-index: 1000;
+left: 0; top: 0;
+width: 100%; height: 100%;
+background: rgba(0,0,0,0.5);
+overflow-y: auto; /* permette lo scroll se necessario */        
+display: none;
+}
+.bookingmodal-content {
+background: #fff;
+margin: 10% auto;
+padding: 20px;
+width: 80%;
+max-width: 900px;
+border-radius: 8px;
+font-size: .9rem;        
+}
+.bookingmodal-content .close {
+float: right;
+font-size: 1.5rem;
+cursor: pointer;
+}
+.bookings-table {
+width: 100%;
+border-collapse: collapse;
+}
+.bookings-table th, .bookings-table td {
+border: 1px solid #ddd;
+padding: 8px;
+}
+.bookings-table th {
+background: #f2f2f2;
+text-align: left;
+}
+
+/* Admin modal (manage bookings) */
+.admin-modal {
+display: none;
+position: fixed;
+z-index: 1001;
+left: 0;
+top: 0;
+width: 100%;
+height: 100%;
+background-color: rgba(0, 0, 0, 0.5);
+}
+.admin-modal-content {
+background-color: white;
+margin: 5% auto;
+padding: 20px;
+border-radius: 8px;
+width: 70%;
+max-width: 600px;
+max-height: 80vh;
+overflow-y: auto;
+}
+.booking-details {
+background-color: #f9f9f9;
+padding: 15px;
+border-radius: 4px;
+margin-bottom: 20px;
+}
+.booking-details h3 { margin-top: 0; color: #333; }
+
+/* Slot grid for admin/reschedule */
+.slot-grid {
+display: grid;
+grid-template-columns: repeat(7, 1fr);
+gap: 5px;
+margin-bottom: 20px;
+}
+.slot-item {
+padding: 8px;
+border: 1px solid #ddd;
+cursor: pointer;
+text-align: center;
+font-size: 12px;
+background-color: #e8f5e9;
+border-radius: 4px;
+}
+.slot-item:hover { background-color: #c8e6c9; }
+.slot-item.selected { background-color: #4CAF50; color: white; }
+.slot-header {
+font-weight: bold;
+background-color: #f0f0f0;
+cursor: default;
+}
+.slot-header:hover { background-color: #f0f0f0; }
+.panel {
+display: none; 
+background: rgba(255,255,255,.95);        
+max-width: 1000px;
+margin: 2rem auto;
+justify-content: space-between;
+align-items: flex-start;
+padding: 22px;
+border-radius: 12px;
+box-shadow: 0 12px 28px rgba(0,0,0,.08);
+border: 1px solid var(--border);
+backdrop-filter: saturate(1.2) blur(2px);
+        }
+.scard {
+
+max-width: 24rem;
+margin: 1rem auto;
+background: rgba(255,255,255,.95);
+padding: 22px;
+border-radius: 12px;
+box-shadow: 0 12px 28px rgba(0,0,0,.3);
+border: 1px solid var(--border);
+backdrop-filter: saturate(1.2) blur(2px);
+        } 
+.scard h2 {font-size: 1.8rem; color: #4CAF50;}        
+        
+/* Responsiveness */
+@media (max-width: 900px) {
+.calendar th, .calendar td { padding: 8px; }
+.bookingmodal-content, .admin-modal-content { width: 90%; }
+}
+@media (prefers-reduced-motion: reduce) {
+* { animation: none !important; transition: none !important; }
+}
+</style>
+<script>
+window.onload = function() {
+<?php if ($isBlacklisted): ?>
+alert("ATTENZIONE: la tua email è in Black List e non puoi procedere alle prenotazioni. Contatta l'assistenza al numero XXXXX o via email a info@vivacitydesign.net");
+<?php endif; ?>
+};
+</script>
+        
+</head>
+<body>
+    <div class="container">
+        <div class="user-info" id="user-info">
+            <!-- Informazioni utente verranno caricate qui -->
+        </div>
+        
+             <h1>Sistema di Prenotazione</h1>
+        <div class="week-navigator">
+            <button id="prev-week">Settimana Precedente</button>
+            <div class="current-week" id="current-week-display"></div>
+            <button id="next-week">Settimana Successiva</button>
+        </div>
+        
+        <div id="calendar-container">
+            <table class="calendar" id="calendar-table">
+                <thead>
+                    <tr>
+                        <th>Orario</th>
+                        <th>Lunedì</th>
+                        <th>Martedì</th>
+                        <th>Mercoledì</th>
+                        <th>Giovedì</th>
+                        <th>Venerdì</th>
+                        <th>Sabato</th>
+                        <th>Domenica</th>
+                    </tr>
+                </thead>
+                <tbody id="calendar-body">
+                    <!-- Gli slot temporali verranno generati dinamicamente qui -->
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- Modale per nuove prenotazioni -->
+        <div id="booking-modal" class="modal">
+            <div class="modal-content">
+                <span class="close">&times;</span>
+                <h2>Prenota Appuntamento</h2>
+                <form id="booking-form">
+                    <input type="hidden" id="slot-day" name="day">
+                    <input type="hidden" id="slot-time" name="time">
+                    <input type="hidden" id="slot-date" name="date">
+                    
+                    <div class="form-group">
+                        <label for="client-name">Nome Cliente:</label>
+                        <input type="text" id="client-name" name="clientName" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="client-surname">Cognome Cliente:</label>
+                        <input type="text" id="client-surname" name="clientSurname" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="client-email">Email Cliente:</label>
+                        <input type="email" id="client-email" name="clientEmail" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="client-phone">Numero di Telefono:</label>
+                        <input type="tel" id="client-phone" name="clientPhone" required>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="service">Servizio:</label>
+                        <select id="service" name="service" required>
+                        <option value="">Seleziona un servizio</option>
+                        <!-- le opzioni verranno caricate via JS -->
+                        </select><br><small style="color: red;"> ATTENZIONE: i pacchetti devono essere esauriti entro 30 giorni.</small>
+                        <div id="feedback"></div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="notes">Note:</label>
+                        <textarea id="notes" name="notes"></textarea>
+                    </div>
+                    
+                    <button type="submit" class="btn">Conferma Prenotazione</button>
+                </form>
+            </div>
+        </div>
+
+ 
+        <!-- Modale Admin per gestire prenotazioni esistenti -->
+        <div id="admin-modal" class="admin-modal">
+            <div class="admin-modal-content">
+                <span class="close" id="admin-modal-close">&times;</span>
+                <h2>Gestisci Prenotazione</h2>
+                
+                <div class="booking-details" id="current-booking-details">
+                    <!-- Dettagli prenotazione corrente -->
+                </div>
+                
+                <div id="admin-actions">
+                    <button class="btn btn-inline" id="reschedule-btn">Posticipa Appuntamento</button>
+                    <button class="btn btn-danger btn-inline" id="cancel-btn">Cancella Prenotazione</button>
+                </div>
+
+                <div id="reschedule-section" style="display: none;">
+                    <h3>Seleziona Nuovo Orario:</h3>
+                    <div id="available-slots" class="slot-grid">
+                        <!-- Slot disponibili verranno caricati qui -->
+                    </div>
+                    <div style="margin-top: 20px;">
+                        <button class="btn" id="confirm-reschedule-btn" disabled>Conferma Posticipazione</button>
+                        <button class="btn btn-danger" id="cancel-reschedule-btn">Annulla</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+        
+    <div id="mybookingsmodal" class="bookingmodal" style="display:none;">
+        <div class="bookingmodal-content">
+            <span class="close" id="closeMyBookingsModal" aria-label="Chiudi">&times;</span>
+            <h2>Lista appuntamenti</h2>
+            <div id="bookingsModalBody">
+                <!-- Prenotazioni verranno inserite qui -->
+            </div>
+        </div>
+    </div>
+        <div class="panel">
+                <div class="scard">
+                        <h2>Gestisci servizi</h2>
+                        <hr>
+                        <a href="service_manager.html" class="btn">Vai alla pagina</a>
+                </div> 
+                <div class="scard">
+                        <h2>Gestisci Clienti</h2>
+                        <hr>
+                        <a href="clients_manager.html" class="btn">Vai alla pagina</a>
+                </div> 
+                
+        </div>        
+<script>
+// Variabili globali
+let currentDate = new Date();
+let startOfWeek = getStartOfWeek(currentDate);
+let bookings = [];
+let currentUser = null;
+let selectedBooking = null;
+let selectedNewSlot = null;
+        
+var isBlacklisted = <?php echo isset($_SESSION['isblacklisted']) && $_SESSION['isblacklisted'] ? 'true' : 'false'; ?>;
+var isVip = <?php echo isset($_SESSION['isvip']) && $_SESSION['isvip'] ? 'true' : 'false'; ?>;        
+        
+      
+
+// Funzione principale al caricamento della pagina
+document.addEventListener('DOMContentLoaded', function() {
+    // Prima verifica la sessione
+    checkSession().then(() => {
+        // Poi carica le prenotazioni
+        loadBookings();
+        
+        // Imposta i gestori di eventi
+        setupEventListeners();
+        
+        // Carica i servizi
+        loadServices();
+        
+        // Inizializza il calendario
+        updateCalendar();
+    });
+});
+
+// Verifica la sessione utente
+async function checkSession() {
+    try {
+        const response = await fetch('check_session.php');
+        const data = await response.json();
+        
+        if (!data.loggedIn) {
+            // Reindirizza al login se non autenticato
+            window.location.href = 'index.html';
+            return;
+        }
+        
+        currentUser = data.user;
+        displayUserInfo();
+        
+    } catch (error) {
+        console.error('Errore verifica sessione:', error);
+        window.location.href = 'index.html';
+    }
+}
+
+// Mostra le informazioni utente
+function displayUserInfo() {
+    const userInfo = document.getElementById('user-info');
+  
+    if (!currentUser) {
+alert('Utente non loggato o errore di livello');
+return;
+}
+        
+    // Debug: log dell'utente corrente
+    console.log('Utente corrente:', currentUser.firstName + ' ' + currentUser.lastName +  ' livello: ' + currentUser.level);
+    let pillHTML = '';
+        
+
+if (currentUser.level === 'client' || currentUser.level === 'admin') {
+if (window.isBlacklisted) {
+pillHTML = `<span style="background-color: red; color: white; border-radius: 10px; padding: 2px 8px; font-size: 0.8em; margin-left: 10px;">blacklist</span>`;
+} else if (window.isVip) {
+// Mostra pill anche per admin
+pillHTML = `<span style="background-color: gold; color: black; border-radius: 10px; padding: 2px 8px; font-size: 0.8em; margin-left: 10px;">vip</span>`;
+}
+}
+   
+       console.log(currentUser.lastName, currentUser.level, isVip, isBlacklisted, pillHTML );
+    if (currentUser && currentUser.level == 'admin') {
+		document.querySelectorAll('.panel').forEach(el => {
+		el.style.display = 'flex';
+		});
+        userInfo.innerHTML = `
+        <span>Benvenuto, ${currentUser.firstName} ${currentUser.lastName} (${currentUser.level}) ${pillHTML} </span>
+        <button class="btn mybookings_btn" onclick="showAllBookings()">Lista prenotazioni</button> <button class="btn logout-btn" onclick="logout()">Disconnetti</button>
+    `;    
+    } else if (currentUser && currentUser.level == 'client') {
+        userInfo.innerHTML = `
+        <span>Benvenuto, ${currentUser.firstName} ${currentUser.lastName} (${currentUser.level}) ${pillHTML} </span>
+        <button class="btn mybookings_btn" onclick="showMyBookings()">Le mie prenotazioni</button> <button class="btn logout-btn" onclick="logout()">Disconnetti</button>
+    `;
+    } else {
+    alert('Utente non loggato o errore di livello');
+            }
+}
+
+// Funzione di logout
+function logout() {
+    fetch('logout_client.php', { method: 'POST' })
+        .then(() => {
+            window.location.href = 'index.html';
+        });
+}
+
+// Imposta tutti i gestori di eventi
+function setupEventListeners() {
+    document.getElementById('prev-week').addEventListener('click', function() {
+        startOfWeek.setDate(startOfWeek.getDate() - 7);
+        updateCalendar();
+    });
+
+    document.getElementById('next-week').addEventListener('click', function() {
+        startOfWeek.setDate(startOfWeek.getDate() + 7);
+        updateCalendar();
+    });
+
+    // Gestione modale prenotazione
+    const modal = document.getElementById('booking-modal');
+    const closeBtn = document.getElementsByClassName('close')[0];
+
+    closeBtn.addEventListener('click', function() {
+        modal.style.display = 'none';
+    });
+
+    window.addEventListener('click', function(event) {
+        if (event.target === modal) {
+            modal.style.display = 'none';
+        }
+        if (event.target === document.getElementById('admin-modal')) {
+            closeAdminModal();
+        }
+    });
+
+    // Gestione modale admin
+    const adminModal = document.getElementById('admin-modal');
+    const adminCloseBtn = document.getElementById('admin-modal-close');
+    
+    adminCloseBtn.addEventListener('click', closeAdminModal);
+    
+    document.getElementById('reschedule-btn').addEventListener('click', showRescheduleSection);
+    document.getElementById('cancel-btn').addEventListener('click', cancelBooking);
+    document.getElementById('confirm-reschedule-btn').addEventListener('click', confirmReschedule);
+    document.getElementById('cancel-reschedule-btn').addEventListener('click', hideRescheduleSection);
+
+    // Aggiorna il feedback quando si seleziona un servizio
+    const serviceSelect = document.getElementById('service');
+    serviceSelect.addEventListener('change', function() {
+        const selectedOption = this.selectedOptions[0];
+        const feedback = document.getElementById('feedback');
+        
+        if (!selectedOption || !selectedOption.value) {
+            feedback.textContent = '';
+            return;
+        }
+        
+        const durata = selectedOption.dataset.durata;
+        const prezzo = selectedOption.dataset.prezzo;
+        feedback.textContent = 'Durata: ' + durata + ' min, Prezzo: €' + prezzo;
+    });
+
+    // Gestione invio form prenotazione
+    document.getElementById('booking-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        saveBooking();
+    });
+}
+
+// Carica i servizi dal JSON
+function loadServices() {
+    fetch('services.json')
+        .then(res => {
+            if (!res.ok) throw new Error('Errore nel caricamento dei servizi');
+            return res.json();
+        })
+        .then(services => {
+            const select = document.getElementById('service');
+            // Rimuovi eventuali opzioni duplicate mantenendo la placeholder
+            while (select.options.length > 1) {
+                select.remove(1);
+            }
+
+            services.forEach(item => {
+                const opt = document.createElement('option');
+                opt.value = item.servizio;
+                opt.textContent = item.servizio;
+                // memorizza durata e prezzo nei data-attributes
+                opt.dataset.durata = item.durata;
+                opt.dataset.prezzo = item.prezzo;
+                select.appendChild(opt);
+            });
+        })
+        .catch(err => console.error('Errore caricamento servizi:', err));
+}
+
+// Funzione per ottenere l'inizio della settimana (lunedì)
+function getStartOfWeek(date) {
+    const day = date.getDay();
+    const diff = date.getDate() - day + (day === 0 ? -6 : 1); // Adjust for Sunday
+    return new Date(date.setDate(diff));
+}
+
+// Funzione per aggiornare il calendario
+function updateCalendar() {
+    updateWeekDisplay();
+    generateCalendarBody();
+}
+
+// Aggiorna la visualizzazione della settimana corrente
+function updateWeekDisplay() {
+    const endOfWeek = new Date(startOfWeek);
+    endOfWeek.setDate(endOfWeek.getDate() + 6);
+
+    const options = { day: '2-digit', month: '2-digit', year: 'numeric' };
+    const startFormatted = startOfWeek.toLocaleDateString('it-IT', options);
+    const endFormatted = endOfWeek.toLocaleDateString('it-IT', options);
+
+    document.getElementById('current-week-display').textContent = `${startFormatted} - ${endFormatted}`;
+}
+
+// Genera il corpo del calendario con gli slot temporali
+function generateCalendarBody() {
+    const calendarBody = document.getElementById('calendar-body');
+    calendarBody.innerHTML = '';
+
+    const startTime = 9; // 9:00
+    const endTime = 19; // 19:00
+    const interval = 60; // minuti
+
+    // Genera gli slot temporali
+    for (let hour = startTime; hour < endTime; hour++) {
+        for (let minute = 0; minute < 60; minute += interval) {
+            const timeString = `${hour.toString().padStart(2, '0')}:${minute.toString().padStart(2, '0')}`;
+
+            const row = document.createElement('tr');
+
+            // Cella per l'orario
+            const timeCell = document.createElement('td');
+            timeCell.textContent = timeString;
+            timeCell.className = 'time-slot';
+            row.appendChild(timeCell);
+
+            // Celle per i giorni della settimana
+            for (let dayOffset = 0; dayOffset < 7; dayOffset++) {
+                const dayDate = new Date(startOfWeek);
+                dayDate.setDate(dayDate.getDate() + dayOffset);
+
+                const slotDate = new Date(dayDate);
+                slotDate.setHours(hour, minute, 0, 0);
+
+                const cell = document.createElement('td');
+                const dateString = slotDate.toISOString().split('T')[0];
+                const fullTimeString = `${timeString}`;
+
+                // Controlla se lo slot è prenotato
+                const bookedSlot = isSlotBooked(dateString, fullTimeString);
+
+                if (bookedSlot) {
+                    // Verifica se è la prenotazione dell'utente corrente
+                    const isMyBooking = currentUser && currentUser.email === bookedSlot.clientEmail;
+                    
+                    if (isMyBooking && currentUser.level === 'client') {
+                        // Mostra i propri dati se è un client
+                        cell.className = 'my-booking';
+                        cell.innerHTML = '<b>' + bookedSlot.clientName + ' ' + bookedSlot.clientSurname + '</b><br>' + bookedSlot.service;
+                    } else if (currentUser && currentUser.level === 'admin') {
+                        // Admin vede i dettagli e può cliccare
+                        cell.className = 'booked-slot admin-clickable';
+                        cell.innerHTML = '<b>' + bookedSlot.clientName.charAt(0) + '. ' + bookedSlot.clientSurname + '</b><br>' + bookedSlot.service;
+                        cell.addEventListener('click', function() {
+                            openAdminModal(bookedSlot);
+                        });
+                    } else {
+                        // Altri utenti vedono "Not Available"
+                        cell.className = 'not-available';
+                        cell.innerHTML = 'Not Available';
+                    }
+                } else {
+                    cell.className = 'free-slot';
+                    cell.dataset.date = dateString;
+                    cell.dataset.time = fullTimeString;
+                    cell.dataset.day = getDayName(dayOffset);
+					var isBlacklisted = <?php echo isset($_SESSION['isblacklisted']) && $_SESSION['isblacklisted'] ? 'true' : 'false'; ?>;
+                        cell.addEventListener('click', function() {
+                        if (isBlacklisted) {
+                        alert("Sei bannato. Contatta l'assistenza al numero XXXXX o via email a info@vivacitydesign.net");
+                        // Non aprire il modale
+                        return;
+                        }
+                        openBookingModal(this.dataset.date, this.dataset.time, this.dataset.day);
+                        });
+                }
+
+                row.appendChild(cell);
+            }
+
+            calendarBody.appendChild(row);
+        }
+    }
+}
+
+// Verifica se uno slot è già prenotato
+function isSlotBooked(date, time) {
+    return bookings.find(booking => booking.date === date && booking.time === time);
+}
+
+// Ottiene il nome del giorno della settimana
+function getDayName(dayOffset) {
+    const days = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];
+    return days[dayOffset];
+}
+
+// Apre il modulo di prenotazione con dati precompilati
+function openBookingModal(date, time, day) {
+    document.getElementById('slot-date').value = date;
+    document.getElementById('slot-time').value = time;
+    document.getElementById('slot-day').value = day;
+
+    // Pre-compila i dati dell'utente se disponibili
+    if (currentUser) {
+        document.getElementById('client-name').value = currentUser.firstName || '';
+        document.getElementById('client-surname').value = currentUser.lastName || '';
+        document.getElementById('client-email').value = currentUser.email || '';
+        document.getElementById('client-phone').value = currentUser.phone || '';
+        
+        // Se è un client, disabilita i campi (può prenotare solo per se stesso)
+        if (currentUser.level === 'client') {
+            document.getElementById('client-name').readOnly = true;
+            document.getElementById('client-surname').readOnly = true;
+            document.getElementById('client-email').readOnly = true;
+            document.getElementById('client-phone').readOnly = true;
+        }
+    }
+
+    document.getElementById('booking-modal').style.display = 'block';
+}
+
+// Apre il modale admin per gestire prenotazioni esistenti
+function openAdminModal(booking) {
+    // Verifica che l'utente corrente sia effettivamente admin
+    if (!currentUser || currentUser.level !== 'admin') {
+        alert('Errore: accesso negato. Solo gli amministratori possono gestire le prenotazioni.');
+        return;
+    }
+    
+    selectedBooking = booking;
+    
+    const detailsDiv = document.getElementById('current-booking-details');
+    detailsDiv.innerHTML = `
+        <h3>Dettagli Prenotazione</h3>
+        <p><strong>Cliente:</strong> ${booking.clientName} ${booking.clientSurname}<br>
+        <strong>Email:</strong> ${booking.clientEmail}<br>
+        <strong>Telefono:</strong> ${booking.clientPhone}<br>
+        <strong>Data:</strong> ${booking.date} (${booking.day})<br>
+        <strong>Orario:</strong> ${booking.time}<br>
+        <strong>Servizio:</strong> ${booking.service}<br>
+        <strong>Durata:</strong> ${booking.durata} minuti<br>
+        <strong>Prezzo:</strong> €${booking.prezzo}<br>
+        ${booking.notes ? `<strong>Note:</strong> ${booking.notes}</p>` : ''}
+    `;
+    
+    document.getElementById('admin-modal').style.display = 'block';
+    hideRescheduleSection();
+}
+
+// Chiude il modale admin
+function closeAdminModal() {
+    document.getElementById('admin-modal').style.display = 'none';
+    selectedBooking = null;
+    selectedNewSlot = null;
+    hideRescheduleSection();
+}
+
+// Mostra la sezione per posticipare
+function showRescheduleSection() {
+    document.getElementById('reschedule-section').style.display = 'block';
+    loadAvailableSlots();
+}
+
+// Nasconde la sezione per posticipare
+function hideRescheduleSection() {
+    document.getElementById('reschedule-section').style.display = 'none';
+    selectedNewSlot = null;
+    document.getElementById('confirm-reschedule-btn').disabled = true;
+}
+
+// Carica gli slot disponibili per posticipare
+function loadAvailableSlots() {
+    const slotsContainer = document.getElementById('available-slots');
+    slotsContainer.innerHTML = '';
+    
+    // Genera gli header dei giorni
+    const days = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
+    days.forEach(day => {
+        const header = document.createElement('div');
+        header.className = 'slot-item slot-header';
+        header.textContent = day;
+        slotsContainer.appendChild(header);
+    });
+    
+    const startTime = 9;
+    const endTime = 19;
+    
+    // Genera slot per i prossimi 14 giorni
+    const nextWeekStart = new Date(startOfWeek);
+    nextWeekStart.setDate(nextWeekStart.getDate() + 1);
+    
+    for (let hour = startTime; hour < endTime; hour++) {
+        const timeString = `${hour.toString().padStart(2, '0')}:00`;
+        
+        for (let dayOffset = 0; dayOffset < 7; dayOffset++) {
+            const dayDate = new Date(nextWeekStart);
+            dayDate.setDate(dayDate.getDate() + dayOffset);
+            const dateString = dayDate.toISOString().split('T')[0];
+            
+            // Controlla se lo slot è già occupato
+            const isOccupied = isSlotBooked(dateString, timeString);
+            
+            const slotDiv = document.createElement('div');
+            slotDiv.className = 'slot-item';
+            
+            if (isOccupied) {
+                slotDiv.style.backgroundColor = '#ffcdd2';
+                slotDiv.style.cursor = 'not-allowed';
+                slotDiv.textContent = 'Occupato';
+            } else {
+                slotDiv.textContent = `${dayDate.getDate()}/${dayDate.getMonth() + 1} ${timeString}`;
+                slotDiv.dataset.date = dateString;
+                slotDiv.dataset.time = timeString;
+                slotDiv.dataset.day = getDayName(dayOffset);
+                
+                slotDiv.addEventListener('click', function() {
+                    // Rimuovi selezione precedente
+                    const previousSelected = document.querySelector('.slot-item.selected');
+                    if (previousSelected) {
+                        previousSelected.classList.remove('selected');
+                    }
+                    
+                    // Seleziona nuovo slot
+                    this.classList.add('selected');
+                    selectedNewSlot = {
+                        date: this.dataset.date,
+                        time: this.dataset.time,
+                        day: this.dataset.day
+                    };
+                    
+                    document.getElementById('confirm-reschedule-btn').disabled = false;
+                });
+            }
+            
+            slotsContainer.appendChild(slotDiv);
+        }
+    }
+}
+
+// Conferma la posticipazione
+function confirmReschedule() {
+    if (!selectedBooking || !selectedNewSlot) {
+        alert('Errore: dati mancanti per la posticipazione');
+        return;
+    }
+    
+    console.log('Inviando richiesta di posticipazione:', {
+        originalBooking: selectedBooking,
+        newSlot: selectedNewSlot
+    });
+    
+    // Prima testiamo con il file di test
+    fetch('test_manage.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ test: 'data' })
+    })
+    .then(response => {
+        console.log('Test risposta HTTP:', response.status, response.statusText);
+        return response.text(); // Usiamo text() invece di json() per vedere cosa ritorna
+    })
+    .then(data => {
+        console.log('Test risposta raw:', data);
+        try {
+            const jsonData = JSON.parse(data);
+            console.log('Test JSON parsed:', jsonData);
+        } catch (e) {
+            console.error('Test - non è JSON valido:', e);
+        }
+    })
+    .catch(error => {
+        console.error('Test errore:', error);
+    });
+    
+    const rescheduleData = {
+        originalBooking: selectedBooking,
+        newSlot: selectedNewSlot
+    };
+    
+    fetch('manage_booking.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            action: 'reschedule',
+            data: rescheduleData
+        })
+    })
+    .then(response => {
+        console.log('Risposta HTTP:', response.status, response.statusText);
+        return response.text(); // Cambiamo in text() per vedere cosa ritorna veramente
+    })
+    .then(data => {
+        console.log('Risposta raw del server:', data);
+        try {
+            const jsonData = JSON.parse(data);
+            console.log('Risposta JSON del server:', jsonData);
+            if (jsonData.success) {
+                alert('Prenotazione posticipata con successo! Email di notifica inviata al cliente.');
+                loadBookings();
+                closeAdminModal();
+                updateCalendar();
+            } else {
+                let errorMsg = 'Errore nel posticipare la prenotazione: ' + jsonData.message;
+                if (jsonData.debug) {
+                    console.error('Debug info:', jsonData.debug);
+                    errorMsg += '\nDettagli debug nella console del browser.';
+                }
+                alert(errorMsg);
+            }
+        } catch (e) {
+            console.error('La risposta non è JSON valido:', e);
+            alert('Errore del server: ' + data);
+        }
+    })
+    .catch(error => {
+        console.error('Errore:', error);
+        alert('Si è verificato un errore durante la posticipazione: ' + error.message);
+    });
+}
+
+// Cancella la prenotazione
+function cancelBooking() {
+    if (!selectedBooking) {
+        alert('Errore: nessuna prenotazione selezionata');
+        return;
+    }
+    
+    if (!confirm('Sei sicuro di voler cancellare questa prenotazione? Verrà inviata una email di notifica al cliente.')) {
+        return;
+    }
+    
+    console.log('Inviando richiesta di cancellazione:', selectedBooking);
+    
+    fetch('manage_booking.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            action: 'cancel',
+            data: selectedBooking
+        })
+    })
+    .then(response => {
+        console.log('Risposta HTTP:', response.status, response.statusText);
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+        return response.json();
+    })
+    .then(data => {
+        console.log('Risposta del server:', data);
+        if (data.success) {
+            alert('Prenotazione cancellata con successo! Email di notifica inviata al cliente.');
+            loadBookings(); // Ricarica le prenotazioni
+            closeAdminModal();
+            updateCalendar();
+        } else {
+            let errorMsg = 'Errore nel cancellare la prenotazione: ' + data.message;
+            if (data.debug) {
+                console.error('Debug info:', data.debug);
+                errorMsg += '\nDettagli debug nella console del browser.';
+            }
+            alert(errorMsg);
+        }
+    })
+    .catch(error => {
+        console.error('Errore:', error);
+        alert('Si è verificato un errore durante la cancellazione: ' + error.message);
+    });
+}
+
+// Carica le prenotazioni dal server
+function loadBookings() {
+    fetch('get_bookings.php')
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Errore nella risposta del server: ' + response.status);
+            }
+            return response.json();
+        })
+        .then(data => {
+            console.log('Prenotazioni caricate:', data);
+            bookings = data;
+            updateCalendar();
+        })
+        .catch(error => {
+            console.error('Errore nel caricamento delle prenotazioni:', error);
+        });
+}
+
+// Salva una nuova prenotazione
+function saveBooking() {
+    const form = document.getElementById('booking-form');
+    const formData = new FormData(form);
+    const serviceSelect = document.getElementById('service');
+    const selected = serviceSelect.selectedOptions[0];
+    const durata = (selected && selected.dataset.durata) ? parseInt(selected.dataset.durata, 10) : 0;
+    const prezzo = (selected && selected.dataset.prezzo) ? parseFloat(selected.dataset.prezzo) : 0;
+
+    const booking = {
+        date: formData.get('date'),
+        time: formData.get('time'),
+        day: formData.get('day'),
+        clientName: formData.get('clientName'),
+        clientSurname: formData.get('clientSurname'),
+        clientEmail: formData.get('clientEmail'),
+        clientPhone: formData.get('clientPhone'),
+        service: formData.get('service'),
+        notes: formData.get('notes'),
+        durata: durata,
+        prezzo: prezzo
+    };
+
+    fetch('save_booking.php', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(booking)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Aggiungi la prenotazione all'array locale
+            bookings.push(booking);
+
+            // Chiudi il modal e aggiorna il calendario
+            document.getElementById('booking-modal').style.display = 'none';
+            form.reset();
+            updateCalendar();
+
+            // Mostra messaggio di conferma con info sull'email
+            let confirmMessage = 'Prenotazione salvata con successo!';
+            if (data.emailSent) {
+                confirmMessage += "\nUn'email di conferma è stata inviata a " + booking.clientEmail;
+            } else if (data.emailMessage) {
+                confirmMessage += "\nNota: " + data.emailMessage;
+            }
+            alert(confirmMessage);
+        } else {
+            alert('Errore nel salvare la prenotazione: ' + data.message);
+        }
+    })
+    .catch(error => {
+        console.error('Errore:', error);
+        alert('Si è verificato un errore durante il salvataggio della prenotazione.');
+    });
+}
+        
+async function showMyBookings() {
+    try {
+        if (!currentUser || !currentUser.email) {
+            console.error('Email utente non disponibile.');
+            return;
+        }
+
+        // Carica i clienti dal file JSON sul server
+        const res = await fetch('clients.json', { cache: 'no-store' });
+        if (!res.ok) {
+            throw new Error('Impossibile caricare i clienti (HTTP ' + res.status + ')');
+        }
+        const data = await res.json();
+
+        // Trova il cliente corrispondente all'email dell'utente loggato
+        let client = null;
+
+        // Caso: data è un array di clienti
+        if (Array.isArray(data)) {
+            client = data.find(c => c.email === currentUser.email);
+        } else if (data && typeof data === 'object') {
+            // Caso alternativo: potrebbe essere un oggetto singolo o una mappa by email
+            if (data.email === currentUser.email) {
+                client = data;
+            } else if (Array.isArray(data.clients)) {
+                client = data.clients.find(c => c.email === currentUser.email);
+            }
+        }
+
+        // Preparazione contenuto del modale
+        const bodyEl = document.getElementById('bookingsModalBody');
+        if (!bodyEl) {
+            console.error('Elemento #bookingsModalBody non trovato.');
+            return;
+        }
+
+        let html = '';
+        const bookings = client && client.my_bookings ? client.my_bookings : [];
+
+        if (bookings.length === 0) {
+            html = '<p>Nessuna prenotazione trovata.</p>';
+        } else {
+            html = `
+            <table class="bookings-table" aria-label="Elenco appuntamenti">
+            <thead>
+            <tr>
+            <th>Data</th>
+            <th>Orario</th>
+            <th>Giorno</th>
+            <th>Servizio</th>
+            <th>Durata (min)</th>
+            <th>Prezzo</th>
+            <th>Note</th>
+            </tr>
+            </thead>
+            <tbody>
+            `;
+
+            bookings.forEach(b => {
+                const date = b.date || '';
+                const time = b.time || '';
+                const day = b.day || '';
+                const service = b.service || '';
+                const duration = b.durata != null ? b.durata : '';
+                const prezzo = b.prezzo != null ? b.prezzo : '';
+                const notes = b.notes ? b.notes : '';
+                html += `
+                <tr>
+                <td>${date}</td>
+                <td>${time}</td>
+                <td>${day}</td>
+                <td>${service}</td>
+                <td>${duration}</td>
+                <td>${prezzo}€</td>
+                <td>${notes}</td>
+                </tr>
+                `;
+            });
+
+            html += `
+            </tbody>
+            </table>
+            `;
+        }
+
+        bodyEl.innerHTML = html;
+
+        // Mostra il modale
+        const modal = document.getElementById('mybookingsmodal');
+        if (modal) {
+            modal.style.display = 'block';
+        } else {
+            console.error('Modale #mybookingsmodal non trovato.');
+        }
+
+    } catch (error) {
+        console.error('Errore caricamento prenotazioni:', error);
+    }
+}
+        
+async function showAllBookings() {
+try {
+// Carica i clienti dal file JSON sul server
+const res = await fetch('clients.json', { cache: 'no-store' });
+if (!res.ok) {
+throw new Error('Impossibile caricare i clienti (HTTP ' + res.status + ')');
+}
+const data = await res.json();
+
+// Raccoglie tutte le prenotazioni di tutti i clienti
+const bookingsAll = [];
+
+if (Array.isArray(data)) {
+data.forEach(c => {
+const bookings = c.my_bookings || [];
+const clientName = ((c.firstName || '') + ' ' + (c.lastName || '')).trim();
+const clientEmail = c.email || '';
+bookings.forEach(b => {
+bookingsAll.push({
+clientName,
+clientEmail,
+date: b.date || '',
+time: b.time || '',
+day: b.day || '',
+service: b.service || '',
+duration: b.durata != null ? b.durata : '',
+prezzo: b.prezzo != null ? b.prezzo : '',
+notes: b.notes || ''
+});
+});
+});
+} else if (data && typeof data === 'object') {
+// Supporto strutture alternative
+const list = Array.isArray(data.clients) ? data.clients : [];
+list.forEach(c => {
+const bookings = c.my_bookings || [];
+const clientName = ((c.firstName || '') + ' ' + (c.lastName || '')).trim();
+const clientEmail = c.email || '';
+bookings.forEach(b => {
+bookingsAll.push({
+clientName,
+clientEmail,
+date: b.date || '',
+time: b.time || '',
+day: b.day || '',
+service: b.service || '',
+duration: b.durata != null ? b.durata : '',
+prezzo: b.prezzo != null ? b.prezzo : '',
+notes: b.notes || ''
+});
+});
+});
+}
+
+// Preparazione contenuto del modal
+const bodyEl = document.getElementById('bookingsModalBody');
+if (!bodyEl) {
+console.error('Elemento #bookingsModalBody non trovato.');
+return;
+}
+
+let html = '';
+if (bookingsAll.length === 0) {
+html = '<p>Nessuna prenotazione trovata.</p>';
+} else {
+html = `
+<table class="bookings-table" aria-label="Elenco appuntamenti">
+<thead>
+<tr>
+<th>Cliente</th>
+<th>Data</th>
+<th>Orario</th>
+<th>Giorno</th>
+<th>Servizio</th>
+<th>Durata (min)</th>
+<th>Prezzo</th>
+<th>Note</th>
+</tr>
+</thead>
+<tbody>
+`;
+bookingsAll.forEach(b => {
+html += `
+<tr>
+<td>${b.clientName} (${b.clientEmail})</td>
+<td>${b.date}</td>
+<td>${b.time}</td>
+<td>${b.day}</td>
+<td>${b.service}</td>
+<td>${b.duration}</td>
+<td>${b.prezzo}€</td>
+<td>${b.notes}</td>
+</tr>
+`;
+});
+html += `
+</tbody>
+</table>
+`;
+}
+
+bodyEl.innerHTML = html;
+
+// Mostra il modale
+const modal = document.getElementById('mybookingsmodal');
+if (modal) {
+modal.style.display = 'block';
+} else {
+console.error('Modale #mybookingsmodal non trovato.');
+}
+
+} catch (error) {
+console.error('Errore caricamento prenotazioni:', error);
+}
+}
+        
+
+// Chiusura modale
+document.addEventListener('DOMContentLoaded', () => {
+    const closeBtn = document.getElementById('closeMyBookingsModal');
+    if (closeBtn) {
+        closeBtn.addEventListener('click', () => {
+            const modal = document.getElementById('mybookingsmodal');
+            if (modal) modal.style.display = 'none';
+        });
+    }
+        
+
+
+    // Opzionale: chiudere cliccando sull'overlay
+    const modal = document.getElementById('mybookingsmodal');
+    if (modal) {
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                modal.style.display = 'none';
+            }
+        });
+    }
+});
+        
+</script>
+</body>
+</html>

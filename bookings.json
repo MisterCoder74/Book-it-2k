@@ -1,0 +1,67 @@
+[
+    {
+        "date": "2025-09-05",
+        "time": "10:00",
+        "day": "Venerd\u00ec",
+        "clientName": "nanni",
+        "clientSurname": "keropi",
+        "clientEmail": "keropiboy@yahoo.com",
+        "clientPhone": "3280875031",
+        "service": "Trattamento Viso Antiage",
+        "notes": "ho una cicatrice, fare attenzione",
+        "durata": 45,
+        "prezzo": 60
+    },
+    {
+        "date": "2025-09-03",
+        "time": "13:00",
+        "day": "Mercoled\u00ec",
+        "clientName": "alessandro",
+        "clientSurname": "demontis",
+        "clientEmail": "ademontis@hotmail.com",
+        "clientPhone": "3280875031",
+        "service": "Manicure",
+        "notes": "",
+        "durata": 30,
+        "prezzo": 25
+    },
+    {
+        "date": "2025-08-30",
+        "time": "14:00",
+        "day": "Sabato",
+        "clientName": "alessandro",
+        "clientSurname": "demontis",
+        "clientEmail": "ademontis@hotmail.com",
+        "clientPhone": "3280875031",
+        "service": "Pedicure estetica",
+        "notes": "",
+        "durata": 30,
+        "prezzo": 25
+    },
+    {
+        "date": "2025-09-12",
+        "time": "11:00",
+        "day": "Gioved\u00ec",
+        "clientName": "nanni",
+        "clientSurname": "keropi",
+        "clientEmail": "keropiboy@yahoo.com",
+        "clientPhone": "3280875031",
+        "service": "Trattamento Viso Antiage",
+        "notes": "barba appena fatta",
+        "durata": 45,
+        "prezzo": 60
+    },
+    {
+        "date": "2025-10-14",
+        "time": "11:00",
+        "day": "Marted\u00ec",
+        "clientName": "alessio",
+        "clientSurname": "ruiu",
+        "clientEmail": "keropiboy@yahoo.com",
+        "clientPhone": "3280875031",
+        "service": "Massaggio Linfodrenante",
+        "notes": "",
+        "durata": 40,
+        "prezzo": 35
+    }
+]

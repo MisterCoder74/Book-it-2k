@@ -1,0 +1,309 @@
+<?php
+$setupFile = __DIR__ . '/setup.json'; // Percorso correttto
+$agency = null;
+
+if (file_exists($setupFile)) {
+// Leggi e decodifica il contenuto del file come un singolo array
+$agency = json_decode(file_get_contents($setupFile), true);
+// Ora $client contiene tutti i dati del record, oppure null se decodifica fallisce
+}
+?>
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Book It 2K - sistema di prenotazione online</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root {
+--bg1: rgba(46,125,50,.08);
+--bg2: rgba(14,165,233,.08);
+--card: rgba(255,255,255,.95);
+--text: #1f2937;
+--muted: #6b7280;
+--green-start: #2e7d32;
+--green-mid: #4CAF50;
+--green-end: #8BC34A;
+--border: rgba(2,6,23,.08);
+--shadow: 0 12px 28px rgba(0,0,0,.08);
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+font-family: Arial, sans-serif;
+padding: 20px;
+margin: 0;
+color: var(--text);
+line-height: 1.4;
+min-height: 100%;
+background: linear-gradient(135deg, rgba(46,125,50,.08), rgba(14,165,233,.08) 60%), #f7f7f7;
+background-image: url('green_marble.jpg');        
+background-attachment: fixed;
+background-size: cover;
+animation: hue 20s linear infinite;
+}
+@keyframes hue {
+0% { filter: hue-rotate(0deg); }
+100% { filter: hue-rotate(20deg); }
+}
+.container {
+max-width: 900px;
+margin: 0 auto;
+background: rgba(255,255,255,0.85);
+padding: 28px;
+border-radius: 12px;
+box-shadow: 0 12px 28px rgba(0,0,0,.08);
+border: 1px solid var(--border);
+backdrop-filter: saturate(1.2) blur(2px);
+position: relative;
+overflow: hidden;
+}
+        
+.agency-info {
+        margin: .5rem auto;
+        border-radius: 12px;
+        background: linear-gradient(270deg, #2e7d32, #4CAF50, #8BC34A);
+        color: white;
+        padding: 8px 10px;
+        font-size: .8rem;
+        }  
+.agency-info h2 {font-size: 1rem;}
+        
+.container::before {
+content: "";
+position: absolute;
+top: -20px;
+right: -40px;
+width: 180px;
+height: 180px;
+background: radial-gradient(circle at 30% 30%, rgba(76,175,80,.25), transparent 60%),
+radial-gradient(circle at 70% 70%, rgba(34,197,94,.15), transparent 60%);
+filter: blur(2px);
+pointer-events: none;
+}
+h1.header {
+padding: 12px 18px;
+margin: 2rem 0 1.5rem;
+border: none;
+border-radius: 8px;
+color: #fff;
+background: linear-gradient(90deg, #2e7d32, #4CAF50, #8BC34A);
+box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 6px 16px rgba(0,0,0,.15);
+font-weight: 700;
+letter-spacing: .2px;
+}
+.tabs { display: flex; gap: 10px; margin: 1rem 0; }
+.tabs button {
+padding: 12px 18px;
+border: 1px solid rgba(0,0,0,.08);
+background: #fff;
+border-radius: 999px;
+cursor: pointer;
+transition: transform .2s ease, background .2s ease, color .2s ease;
+color: #1f2937;
+font-weight: 700;
+}
+.tabs button:hover { transform: translateY(-1px); background: #fff; border: 1px solid #4CAF50; }
+.tabs button.active {
+background: linear-gradient(90deg, #2e7d32, #4CAF50);
+color: #fff;
+border-color: rgba(0,0,0,.15);
+box-shadow: inset 0 1px 0 rgba(255,255,255,.25);
+}
+section { display: none; padding-top: 6px; }
+form { display: grid; gap: 8px; margin: 0; }
+input {
+padding: 12px 12px;
+width: 100%;
+box-sizing: border-box;
+border: 1px solid #d1d5db;
+border-radius: 8px;
+background: #fff;
+transition: box-shadow .2s ease, border-color .2s ease;
+}
+input:focus {
+outline: none;
+border-color: rgba(34, 197, 94, .9);
+box-shadow: 0 0 0 4px rgba(34, 197, 94, .15);
+}
+button[type="submit"] {
+padding: 12px 16px;
+border: none;
+border-radius: 8px;
+background: linear-gradient(90deg, #2e7d32, #4CAF50);
+color: #fff;
+font-weight: 700;
+cursor: pointer;
+transition: transform .2s ease, box-shadow .2s ease;
+box-shadow: 0 4px 12px rgba(46,125,50,.35);
+}
+button[type="submit"]:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(46,125,50,.45); }
+#client-area { display: none; margin-top: 20px; padding: 12px; border-radius: 8px; background: #f9fbfd; border: 1px solid rgba(0,0,0,.05); }
+.note { font-size: 13px; color: #555; min-height: 1.2em; }
+footer { margin: 2rem auto; text-align: center; color: #000; }
+footer a { color: #000; text-decoration: none; }
+@media (max-width: 700px) {
+.container { padding: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+* { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+<h1 class="header">Book It 2K - prenotazione servizi di estetica</h1>
+        <div class="agency-info">
+        <h2>Attività: <?php echo $agency['attivita']; ?></h2>
+                Partita IVA: <?php echo $agency['p_iva']; ?><br>
+                Email: <?php echo $agency['email']; ?><br>
+                Telefono: <?php echo $agency['telefono']; ?>
+                </div>
+
+<div class="tabs" role="tablist" aria-label="Menu di accesso">
+<button id="tab-login" type="button" class="active" aria-selected="true">Accedi</button>
+<button id="tab-register" type="button" aria-selected="false">Registrati</button>
+</div>
+
+<!-- Login -->
+<section id="login-section" aria-labelledby="login-title">
+<h2 id="login-title">Login cliente</h2>
+<form id="login-form">
+<input type="email" name="email" placeholder="Email" required autocomplete="off" />
+<input type="password" name="password" placeholder="Password" required autocomplete="new-password" />
+<button type="submit">Accedi</button>
+</form>
+<div id="login-result" class="note"></div>
+</section>
+
+<!-- Registrazione -->
+<section id="register-section" aria-labelledby="register-title">
+<h2 id="register-title">Registrazione cliente</h2>
+<form id="register-form">
+<input type="text" name="firstName" placeholder="Nome" required autocomplete="off" />
+<input type="text" name="lastName" placeholder="Cognome" required autocomplete="off" />
+<input type="email" name="email" placeholder="Email" required autocomplete="off" />
+<input type="tel" name="phone" placeholder="Telefono" required autocomplete="off" />
+<input type="password" name="password" placeholder="Password" required autocomplete="new-password" />
+<button type="submit">Registrati</button>
+</form>
+<div id="reg-result" class="note"></div>
+</section>
+</div>
+
+<footer>
+© 2025 <a style="color: #000; font-size: .9rem; text-decoration: none;" href="https://www.vivacitydesign.net/beautysalontools/divisione_bellezza.html" target="_blank">Vivacity Design - Divisione Bellezza</a>        
+</footer>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+// gestione tab
+const loginSection = document.getElementById('login-section');
+const registerSection = document.getElementById('register-section');
+const tabLogin = document.getElementById('tab-login');
+const tabRegister = document.getElementById('tab-register');
+const clientArea = document.getElementById('client-area');
+
+function showLogin() {
+loginSection.style.display = 'block';
+registerSection.style.display = 'none';
+tabLogin.classList.add('active');
+tabRegister.classList.remove('active');
+tabLogin.setAttribute('aria-selected', 'true');
+tabRegister.setAttribute('aria-selected', 'false');
+}
+function showRegister() {
+loginSection.style.display = 'none';
+registerSection.style.display = 'block';
+tabRegister.classList.add('active');
+tabLogin.classList.remove('active');
+tabRegister.setAttribute('aria-selected', 'true');
+tabLogin.setAttribute('aria-selected', 'false');
+}
+
+tabLogin.addEventListener('click', showLogin);
+tabRegister.addEventListener('click', showRegister);
+
+// Imposta pagina iniziale: login
+showLogin();
+
+// Registrazione
+const regForm = document.getElementById('register-form');
+regForm.addEventListener('submit', async function(e) {
+e.preventDefault();
+const data = {
+firstName: regForm.elements['firstName'].value.trim(),
+lastName: regForm.elements['lastName'].value.trim(),
+email: regForm.elements['email'].value.trim(),
+phone: regForm.elements['phone'].value.trim(),
+password: regForm.elements['password'].value
+};
+const res = await fetch('register_client.php', {
+method: 'POST',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify(data)
+});
+const json = await res.json();
+document.getElementById('reg-result').textContent = json.message;
+if (json.success) {
+// Passa automaticamente al login e prefill l'email
+showLogin();
+document.querySelector('#login-form input[name="email"]').value = data.email;
+regForm.reset();
+}
+});
+
+// Login
+const loginForm = document.getElementById('login-form');
+loginForm.addEventListener('submit', async function(e) {
+e.preventDefault();
+const data = {
+email: loginForm.elements['email'].value.trim(),
+password: loginForm.elements['password'].value
+};
+const res = await fetch('login_client.php', {
+method: 'POST',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify(data)
+});
+const json = await res.json();
+document.getElementById('login-result').textContent = json.message;
+if (json.success) {
+// Redirect immediato se il server restituisce una URL di redirect
+if (json.redirect) {
+window.location.href = json.redirect;
+return;
+}
+
+// fallback: mantieni la vecchia logica di mostrare UI senza redirect
+const clientRes = await fetch('get_client.php');
+const clientJson = await clientRes.json();
+if (clientJson.loggedIn) {
+document.getElementById('client-area').style.display = 'block';
+document.getElementById('client-welcome').textContent = `Benvenuto ${clientJson.client.firstName} ${clientJson.client.lastName}`;
+document.getElementById('client-email').textContent = clientJson.client.email;
+document.getElementById('client-phone').textContent = clientJson.client.phone;
+// Nascondi moduli
+loginSection.style.display = 'none';
+registerSection.style.display = 'none';
+}
+} else {
+
+}
+});
+
+// Logout
+const logoutBtn = document.getElementById('logout-btn');
+if (logoutBtn) {
+logoutBtn.addEventListener('click', async function() {
+await fetch('logout_client.php');
+// Reset UI
+clientArea.style.display = 'none';
+showLogin();
+});
+}
+
+
+}); 
+</script>
+</body>
+</html>

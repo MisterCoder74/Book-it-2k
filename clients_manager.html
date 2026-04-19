@@ -1,0 +1,801 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Gestisci Clienti</title>
+<style>
+:root {
+--bg1: rgba(46,125,50,.08);
+--bg2: rgba(14,165,233,.08);
+--card: rgba(255,255,255,.95);
+--text: #1f2937;
+--muted: #6b7280;
+--green-start: #2e7d32;
+--green-mid: #4CAF50;
+--green-end: #8BC34A;
+--border: rgba(2,6,23,.08);
+--shadow: 0 12px 28px rgba(0,0,0,.08);
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+font-family: Arial, sans-serif;
+margin: 0;
+padding: 20px;
+color: var(--text);
+background: linear-gradient(135deg, rgba(46,125,50,.08), rgba(14,165,233,.08) 60%), #f5f5f5;
+min-height: 100%;
+}
+.container {
+max-width: 1200px;
+height: auto;
+min-height: 60vh;
+margin: 0 auto;
+background: rgba(255,255,255,.95);
+padding: 22px;
+border-radius: 12px;
+box-shadow: 0 12px 28px rgba(0,0,0,.08);
+border: 1px solid var(--border);
+backdrop-filter: saturate(1.2) blur(2px);
+overflow-y: auto;
+}
+h1 { color: #333; text-align: center; font-size: 1.9rem; margin: 0 0 12px; }
+
+/* User info bar (in alto) */
+.user-info {
+text-align: right;
+margin-bottom: 12px;
+padding: 12px;
+background-color: #f0f0f0;
+border-radius: 6px;
+border: 1px solid rgba(0,0,0,.05);
+color: #333;
+}
+.clients-table {
+width: 100%;
+border-collapse: collapse;
+margin-bottom: 16px;
+}
+.clients-table th, .clients-table td {
+border: 2px solid #ddd;
+padding: 8px;
+text-align: left;
+font-size: 14px;
+}
+.clients-table th {
+background: #f2f2f2;
+}
+.btn {
+background: linear-gradient(90deg, #2e7d32, #4CAF50);
+border: none;
+color: white;
+padding: 8px 12px;
+font-size: 13px;
+border-radius: 6px;
+cursor: pointer;
+margin-left: 4px;
+}
+.btn:hover { background-color: #45a049; }
+.btn.danger { background: linear-gradient(90deg, #c62828, #e53935); }
+.btn.danger:hover { background: #e57373; }
+.btn.blacklist { background: linear-gradient(90deg, #424242, #616161); }
+.btn.blacklist:hover { background: #757575; }
+.btn.vip { background: linear-gradient(90deg, #ff6f00, #ffab00); }
+.btn.vip:hover { background: #ffcc02; }
+
+/* Admin modals (add/edit) - aggiunto per supporto modale email */
+.admin-modal {
+display: none;
+position: fixed;
+z-index: 1000;
+left: 0; top: 0;
+width: 100%; height: 100%;
+background: rgba(0,0,0,0.5);
+}
+.admin-modal-content {
+background: #fff;
+margin: 8% auto;
+padding: 20px;
+border-radius: 8px;
+width: 60%;
+max-width: 600px;
+}
+.close {
+color: #aaa;
+float: right;
+font-size: 28px;
+font-weight: bold;
+cursor: pointer;
+}
+.close:hover { color: black; } 
+.form-group { margin-bottom: 12px; }
+.form-group label { display: block; font-weight: bold; margin-bottom: 4px; }
+.form-group input, .form-group select, .form-group textarea {
+width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box;
+}        
+        
+/* Details table for bookings inside each client row */
+.bookings-table {
+width: 100%;
+border-collapse: collapse;
+margin-top: 6px;
+}
+.bookings-table th, .bookings-table td {
+border: 1px solid #ddd;
+padding: 6px;
+text-align: left;
+font-size: 13px;
+}
+.bookings-table th {
+background: #f6f6f6;
+}
+
+/* Client status indicators */
+.client-status {
+display: inline-block;
+padding: 2px 8px;
+border-radius: 12px;
+font-size: 11px;
+font-weight: bold;
+margin-left: 8px;
+}
+.client-status.blacklisted {
+background-color: #ffebee;
+color: #c62828;
+border: 1px solid #ef5350;
+}
+.client-status.vip {
+background-color: #fff8e1;
+color: #ef6c00;
+border: 1px solid #ffab00;
+}
+
+@media (max-width: 900px) {
+.clients-table th, .clients-table td { padding: 8px; }
+.btn { padding: 6px 8px; font-size: 12px; margin-left: 2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+* { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="container" aria-label="Gestisci Clienti">
+<!-- Porzione userInfo in alto (popolata dinamicamente) -->
+<div id="user-info" class="user-info" aria-live="polite"></div>
+
+<header style="text-align:center; margin-bottom: 12px;">
+<h1>Gestisci Clienti</h1>
+</header>
+
+<table class="clients-table" aria-label="Elenco dei clienti">
+<thead>
+<tr>
+<th>ID</th>
+<th>Nome</th>
+<th>Cognome</th>
+<th>Telefono</th>
+<th>Email</th>
+<th>Status</th>
+<th>Azioni</th>
+</tr>
+</thead>
+<tbody id="clients-tbody">
+<!-- Riempito dinamicamente -->
+</tbody>
+</table>
+</div>
+
+<!-- Modale: invia email al cliente -->
+<div id="emailModal" class="admin-modal" aria-label="Invia email al cliente">
+<div class="admin-modal-content">
+<span class="close" onclick="closeEmailModal()">&times;</span>
+<h3 id="emailModalTitle">Invia email al cliente</h3>
+<div class="form-group" style="margin-top:6px;">
+<label>Nome del destinatario</label>
+<input type="text" id="emailToName" readonly />
+</div>
+<div class="form-group">
+<label>Indirizzo email</label>
+<input type="email" id="emailTo" readonly />
+</div>
+<div class="form-group">
+<label>Oggetto</label>
+<input type="text" id="emailSubject" placeholder="Oggetto" />
+</div>
+<div class="form-group">
+<label>Messaggio</label>
+<textarea id="emailMessage" rows="6" placeholder="Inserisci il messaggio..."></textarea>
+</div>
+<button class="btn" onclick="sendEmail()">Invia</button>
+<div id="emailStatus" style="margin-top:8px; display:none;"></div>
+</div>
+</div>
+        
+<!-- Modale: Visualizza Benefici VIP -->
+<div id="vipBenefitsModal" class="admin-modal" aria-label="Benefici VIP">
+<div class="admin-modal-content">
+<span class="close" onclick="closeVIPBenefitsModal()">&times;</span>
+<h3 id="vipBenefitsModalTitle">Benefici VIP</h3>
+<div id="vipBenefitsContent" style="margin-top: 12px; font-size: 14px;">
+<!-- Contenuto dinamico inserito via JS -->
+</div>
+<div style="margin-top: 20px; display: flex; gap: 10px; justify-content: flex-end;">
+<button class="btn" onclick="editVIPBenefits()">Modifica Benefici</button>
+<button class="btn" onclick="closeVIPBenefitsModal()">Chiudi</button>
+</div>
+</div>
+</div>    
+        
+<!-- Modale: Modifica Benefici VIP -->
+<div id="editVIPModal" class="admin-modal" aria-label="Modifica Benefici VIP">
+<div class="admin-modal-content">
+<span class="close" onclick="closeEditVIPModal()">&times;</span>
+<h3 id="editVIPModalTitle">Modifica Benefici VIP</h3>
+<form id="vipEditForm" onsubmit="saveVIPBenefits(); return false;">
+<div class="form-group">
+<label for="vipLevelSelect">Livello VIP</label>
+<select id="vipLevelSelect" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 6px;">
+<option value="Gold">Gold</option>
+<option value="Platinum">Platinum</option>
+<option value="Diamond">Diamond</option>
+</select>
+</div>
+<div class="form-group">
+<label for="vipBenefitsTextarea">Benefici</label>
+<textarea id="vipBenefitsTextarea" rows="6" style="width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 6px;"></textarea>
+</div>
+<div style="margin-top: 12px; display: flex; justify-content: flex-end; gap: 10px;">
+<button class="btn" type="submit">Salva</button>
+<button class="btn" type="button" onclick="closeEditVIPModal()">Annulla</button>
+</div>
+</form>
+<div id="vipEditStatus" style="margin-top: 8px; display: none; font-weight: bold;"></div>
+</div>
+</div>        
+        
+<script>
+// Stato utente e dati clienti
+let currentUser = null;
+let clientsData = [];
+let blacklistedClients = [];
+let vipClients = [];
+
+// Funzione principale al caricamento della pagina
+document.addEventListener('DOMContentLoaded', async function() {
+await checkSession();
+await loadClients();
+await loadClientStatuses();
+});
+
+// Verifica la sessione utente (con cache:no-store)
+async function checkSession() {
+try {
+const resp = await fetch('check_session.php', { cache: 'no-store' });
+const data = await resp.json();
+
+if (!data || !data.loggedIn) {
+// Reindirizza al login se non autenticato
+window.location.href = 'index.html';
+return;
+}
+
+currentUser = data.user;
+displayUserInfo();
+
+} catch (error) {
+console.error('Errore verifica sessione:', error);
+window.location.href = 'index.html';
+}
+}
+
+function displayUserInfo() {
+const userInfo = document.getElementById('user-info');
+// Debug: log dell'utente corrente
+console.log('Utente corrente:', currentUser.firstName + ' ' + currentUser.lastName + ' livello: ' + currentUser.level);
+
+if (currentUser && currentUser.level === 'admin') {
+userInfo.innerHTML = `
+<span>Benvenuto, ${currentUser.firstName} ${currentUser.lastName} (${currentUser.level})</span>
+<button class="btn" onclick="location.href='bookings.html'">Dashboard</button>
+<button class="btn" onclick="logout()">Disconnetti</button>
+`;
+} else {
+// Se non admin potrebbe avere accesso limitato; mostrare info di base o reindirizzare
+userInfo.innerHTML = '';
+}
+}
+
+// Carica i clienti dal file JSON
+async function loadClients() {
+try {
+const res = await fetch('clients.json', { cache: 'no-store' });
+if (!res.ok) throw new Error('Errore nel caricamento dei clienti');
+const data = await res.json();
+// Normalmente data è un array di oggetti cliente
+clientsData = Array.isArray(data) ? data : [];
+renderClientsTable();
+} catch (error) {
+console.error('Errore caricamento clienti:', error);
+}
+}
+
+// Carica gli stati dei clienti (blacklist e VIP)
+async function loadClientStatuses() {
+try {
+// Carica blacklist
+const blacklistRes = await fetch('blacklisted.json', { cache: 'no-store' });
+if (blacklistRes.ok) {
+const blacklistData = await blacklistRes.json();
+blacklistedClients = Array.isArray(blacklistData) ? blacklistData : [];
+}
+} catch (error) {
+console.log('File blacklisted.json non trovato o errore nel caricamento');
+}
+
+try {
+// Carica VIPs
+const vipRes = await fetch('vips.json', { cache: 'no-store' });
+if (vipRes.ok) {
+const vipData = await vipRes.json();
+vipClients = Array.isArray(vipData) ? vipData : [];
+}
+} catch (error) {
+console.log('File vips.json non trovato o errore nel caricamento');
+}
+
+renderClientsTable();
+}
+
+// Verifica se un cliente è in blacklist
+function isClientBlacklisted(client) {
+return blacklistedClients.some(bl => 
+bl.email === client.email && bl.firstName === client.firstName && bl.lastName === client.lastName
+);
+}
+
+// Verifica se un cliente è VIP
+function isClientVIP(client) {
+const isVIP = vipClients.some(vip => 
+vip.email === client.email && vip.firstName === client.firstName && vip.lastName === client.lastName
+);
+console.log(`Checking VIP for ${client.firstName} ${client.lastName} (${client.email}):`, isVIP);
+return isVIP;
+}
+        
+// Ottieni i benefici VIP di un cliente
+function getClientVIPBenefits(client) {
+const vipClient = vipClients.find(vip => 
+vip.email === client.email && vip.firstName === client.firstName && vip.lastName === client.lastName
+);
+return vipClient ? vipClient.benefits || [] : [];
+}
+
+// Ottieni il livello VIP di un cliente
+function getClientVIPLevel(client) {
+const vipClient = vipClients.find(vip => 
+vip.email === client.email && vip.firstName === client.firstName && vip.lastName === client.lastName
+);
+return vipClient ? vipClient.vipLevel || 'Gold' : 'Gold';
+}        
+
+// Rendering della tabella clienti con dettagli prenotazioni
+function renderClientsTable() {
+const tbody = document.getElementById('clients-tbody');
+tbody.innerHTML = '';
+
+if (!clientsData.length) {
+const tr = document.createElement('tr');
+const td = document.createElement('td');
+td.colSpan = 7;
+td.textContent = 'Nessun cliente trovato';
+tr.appendChild(td);
+tbody.appendChild(tr);
+return;
+}
+
+clientsData.forEach((client, idx) => {
+const id = idx + 1;
+const firstName = client.firstName || '';
+const lastName = client.lastName || '';
+const phone = client.phone || '';
+const email = client.email || '';
+
+const isBlacklisted = isClientBlacklisted(client);
+const isVIP = isClientVIP(client);
+
+// Riga cliente
+const tr = document.createElement('tr');
+tr.innerHTML = `
+<td>${id}</td>
+<td>${firstName}</td>
+<td>${lastName}</td>
+<td>${phone}</td>
+<td>${email}</td>
+<td>
+${isBlacklisted ? '<span class="client-status blacklisted">BLACKLIST</span>' : ''}
+${isVIP ? '<span class="client-status vip">VIP</span>' : ''}
+${!isBlacklisted && !isVIP ? '<span style="color: #666;">Normale</span>' : ''}
+</td>
+<td>
+<button class="btn" onclick="contactByWhatsapp(${idx})">Whatsapp</button>
+<button class="btn" onclick="contactByEmail(${idx})">Email</button>
+<button class="btn" onclick="showVIPBenefits(${idx})" style="background: linear-gradient(90deg, #9c27b0, #e91e63); display: ${isVIP ? 'inline-block' : 'none'};">Benefici VIP</button>
+<button class="btn blacklist ${isBlacklisted ? 'danger' : ''}" onclick="toggleBlacklist(${idx})">${isBlacklisted ? 'Rimuovi Blacklist' : 'Blacklist'}</button>
+<button class="btn vip ${isVIP ? 'danger' : ''}" onclick="toggleVIP(${idx})">${isVIP ? 'Rimuovi VIP' : 'VIP'}</button>
+</td>
+`;
+tbody.appendChild(tr);
+
+// Riga dettagli prenotazioni (details/summary)
+const detailTr = document.createElement('tr');
+const detailTd = document.createElement('td');
+detailTd.colSpan = 7;
+
+const bookings = Array.isArray(client.my_bookings) ? client.my_bookings : [];
+if (bookings.length > 0) {
+const details = document.createElement('details');
+const summary = document.createElement('summary');
+summary.textContent = 'Prenotazioni';
+details.appendChild(summary);
+
+const bookingsTable = document.createElement('table');
+bookingsTable.style.width = '100%';
+bookingsTable.style.borderCollapse = 'collapse';
+bookingsTable.style.marginTop = '6px';
+bookingsTable.innerHTML = `
+<thead>
+<tr>
+<th>Data</th><th>Ora</th><th>Giorno</th><th>Servizio</th><th>Note</th><th>Durata</th><th>Prezzo</th>
+</tr>
+</thead>
+<tbody>
+${bookings.map(b => `
+<tr>
+<td>${b.date || ''}</td>
+<td>${b.time || ''}</td>
+<td>${b.day || ''}</td>
+<td>${b.service || ''}</td>
+<td>${b.notes || ''}</td>
+<td>${b.durata != null ? b.durata : ''}</td>
+<td>${b.prezzo != null ? b.prezzo : ''}</td>
+</tr>`).join('')}
+</tbody>
+`;
+details.appendChild(bookingsTable);
+detailTd.appendChild(details);
+} else {
+detailTd.innerHTML = '<em>Nessuna prenotazione</em>';
+}
+
+detailTr.appendChild(detailTd);
+tbody.appendChild(detailTr);
+});
+}
+
+// Toggle Blacklist
+async function toggleBlacklist(index) {
+const client = clientsData[index];
+if (!client) return;
+
+const isCurrentlyBlacklisted = isClientBlacklisted(client);
+const action = isCurrentlyBlacklisted ? 'remove' : 'add';
+const actionText = isCurrentlyBlacklisted ? 'dalla blacklist' : 'alla blacklist';
+
+if (!confirm(`Sei sicuro di voler ${isCurrentlyBlacklisted ? 'rimuovere' : 'aggiungere'} ${client.firstName} ${client.lastName} ${actionText}?`)) {
+return;
+}
+
+try {
+const response = await fetch('manage_blacklist.php', {
+method: 'POST',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({
+action: action,
+client: {
+firstName: client.firstName,
+lastName: client.lastName,
+email: client.email,
+phone: client.phone
+}
+})
+});
+
+const result = await response.json();
+
+if (result.success) {
+// Aggiorna gli stati locali
+await loadClientStatuses();
+alert(result.message);
+} else {
+alert('Errore: ' + (result.error || 'Operazione fallita'));
+}
+} catch (error) {
+console.error('Errore nella gestione blacklist:', error);
+alert('Errore di rete durante l\'operazione');
+}
+}
+
+let currentVIPClientIndex = null;
+
+// Mostra i benefici VIP di un cliente
+function showVIPBenefits(index) {
+const client = clientsData[index];
+const benefits = getClientVIPBenefits(client);
+const vipLevel = getClientVIPLevel(client);
+const fullName = `${client.firstName} ${client.lastName}`;
+
+currentVIPClientIndex = index;
+
+document.getElementById('vipBenefitsModalTitle').textContent = `Benefici VIP - ${fullName} (${vipLevel})`;
+
+const contentDiv = document.getElementById('vipBenefitsContent');
+if (benefits.length > 0) {
+contentDiv.innerHTML = `
+<div style="background: #f8f9fa; padding: 16px; border-radius: 8px; border-left: 4px solid #ff6f00;">
+<h4 style="margin-top: 0; color: #ef6c00;">🏆 Livello: ${vipLevel}</h4>
+<ul style="margin: 0; padding-left: 20px;">
+${benefits.map(benefit => `<li style="margin-bottom: 8px;">${benefit}</li>`).join('')}
+</ul>
+</div>
+`;
+} else {
+contentDiv.innerHTML = '<p style="color: #666;">Nessun beneficio definito per questo cliente VIP.</p>';
+}
+
+openVIPBenefitsModal();
+}
+
+// Modifica i benefici VIP
+function editVIPBenefits() {
+if (currentVIPClientIndex === null) return;
+
+const client = clientsData[currentVIPClientIndex];
+const benefits = getClientVIPBenefits(client);
+const vipLevel = getClientVIPLevel(client);
+const fullName = `${client.firstName} ${client.lastName}`;
+
+document.getElementById('editVIPModalTitle').textContent = `Modifica Benefici - ${fullName}`;
+document.getElementById('vipLevelSelect').value = vipLevel || 'Gold';
+document.getElementById('vipBenefitsTextarea').value = benefits.join('\n');
+
+closeVIPBenefitsModal();
+openEditVIPModal();
+}
+
+// Salva le modifiche ai benefici VIP
+async function saveVIPBenefits() {
+if (currentVIPClientIndex === null) return;
+
+const client = clientsData[currentVIPClientIndex];
+const newLevel = document.getElementById('vipLevelSelect').value;
+const benefitsText = document.getElementById('vipBenefitsTextarea').value;
+const newBenefits = benefitsText.split('\n').filter(b => b.trim() !== '').map(b => b.trim());
+
+try {
+const response = await fetch('update_vip_benefits.php', {
+method: 'POST',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({
+client: {
+firstName: client.firstName,
+lastName: client.lastName,
+email: client.email,
+phone: client.phone
+},
+vipLevel: newLevel,
+benefits: newBenefits
+})
+});
+
+const result = await response.json();
+const statusEl = document.getElementById('vipEditStatus');
+
+if (result.success) {
+statusEl.style.display = 'block';
+statusEl.style.color = 'green';
+statusEl.textContent = 'Benefici VIP aggiornati con successo!';
+
+// Ricarica i dati VIP
+await loadClientStatuses();
+setTimeout(() => {
+closeEditVIPModal();
+statusEl.style.display = 'none';
+statusEl.textContent = '';
+}, 1500);
+} else {
+statusEl.style.display = 'block';
+statusEl.style.color = 'red';
+statusEl.textContent = 'Errore: ' + (result.error || 'Aggiornamento fallito');
+}
+} catch (error) {
+console.error('Errore aggiornamento benefici VIP:', error);
+const statusEl = document.getElementById('vipEditStatus');
+statusEl.style.display = 'block';
+statusEl.style.color = 'red';
+statusEl.textContent = 'Errore di rete durante l\'aggiornamento';
+}
+}
+
+// Helpers per i modali VIP
+function openVIPBenefitsModal() {
+document.getElementById('vipBenefitsModal').style.display = 'block';
+}
+function closeVIPBenefitsModal() {
+document.getElementById('vipBenefitsModal').style.display = 'none';
+}
+        
+function openEditVIPModal() {
+document.getElementById('editVIPModal').style.display = 'block';
+}
+
+function closeEditVIPModal() {
+document.getElementById('editVIPModal').style.display = 'none';
+// Reset eventuali messaggi o dati (opzionale)
+const statusEl = document.getElementById('vipEditStatus');
+statusEl.style.display = 'none';
+statusEl.textContent = '';
+}        
+
+// Ottieni i benefici VIP di un cliente
+async function toggleVIP(index) {
+const client = clientsData[index];
+if (!client) return;
+
+const isCurrentlyVIP = isClientVIP(client);
+const action = isCurrentlyVIP ? 'remove' : 'add';
+const actionText = isCurrentlyVIP ? 'dai VIP' : 'ai VIP';
+
+if (!confirm(`Sei sicuro di voler ${isCurrentlyVIP ? 'rimuovere' : 'aggiungere'} ${client.firstName} ${client.lastName} ${actionText}?`)) {
+return;
+}
+
+try {
+const response = await fetch('manage_vips.php', {
+method: 'POST',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify({
+action: action,
+client: {
+firstName: client.firstName,
+lastName: client.lastName,
+email: client.email,
+phone: client.phone
+}
+})
+});
+
+const result = await response.json();
+
+if (result.success) {
+// Aggiorna gli stati locali
+await loadClientStatuses();
+alert(result.message);
+} else {
+alert('Errore: ' + (result.error || 'Operazione fallita'));
+}
+} catch (error) {
+console.error('Errore nella gestione VIP:', error);
+alert('Errore di rete durante l\'operazione');
+}
+}
+
+// Contatti rapidi (da definire successivamente)
+function contactByWhatsapp(index) {
+const client = clientsData[index] || {};
+let phone = (client.phone || '').replace(/\D/g, '');
+
+// Se sono 10 cifre, aggiungi il prefisso internazionale Italia (+39)
+if (phone.length === 10) {
+phone = '39' + phone;
+}
+
+if (!phone) {
+alert('Nessun numero di telefono disponibile per Whatsapp');
+return;
+}
+
+const url = `https://wa.me/${phone}?text=ciao`;
+window.open(url, '_blank');
+}
+
+// Modale Email
+function contactByEmail(index) {
+const client = clientsData[index] || {};
+const fullName = `${client.firstName || ''} ${client.lastName || ''}`.trim();
+const email = client.email || '';
+if (!email) {
+alert('Nessuna email disponibile');
+return;
+}
+
+// Prefill modale
+document.getElementById('emailTo').value = email;
+document.getElementById('emailToName').value = fullName || email;
+document.getElementById('emailSubject').value = '';
+document.getElementById('emailMessage').value = '';
+document.getElementById('emailModalTitle').textContent = `Invia email a ${fullName || email}`;
+openEmailModal();
+}
+
+// Helpers per il modale Email
+function openEmailModal() {
+document.getElementById('emailModal').style.display = 'block';
+}
+function closeEmailModal() {
+document.getElementById('emailModal').style.display = 'none';
+}
+function sendEmail() {
+const to = document.getElementById('emailTo').value;
+const toName = document.getElementById('emailToName').value;
+const subject = document.getElementById('emailSubject').value;
+const message = document.getElementById('emailMessage').value;
+
+if (!to) { alert('Indirizzo email mancante'); return; }
+if (!subject) { alert('Inserisci l\'oggetto'); return; }
+if (!message) { alert('Inserisci il messaggio'); return; }
+
+const payload = {
+email: to,
+name: toName,
+subject: subject,
+message: message
+};
+
+fetch('contact_by_email.php', {
+method: 'POST',
+headers: { 'Content-Type': 'application/json' },
+body: JSON.stringify(payload)
+})
+.then(res => res.json())
+.then(data => {
+const statusEl = document.getElementById('emailStatus');
+if (data && data.success) {
+statusEl.style.display = 'block';
+statusEl.style.color = 'green';
+statusEl.textContent = data.message || 'Email inviata con successo';
+setTimeout(() => { closeEmailModal(); statusEl.style.display = 'none'; statusEl.textContent = ''; }, 1500);
+} else {
+statusEl.style.display = 'block';
+statusEl.style.color = 'red';
+statusEl.textContent = data?.error || 'Errore nell\'invio dell\'email';
+}
+})
+.catch(() => {
+const statusEl = document.getElementById('emailStatus');
+statusEl.style.display = 'block';
+statusEl.style.color = 'red';
+statusEl.textContent = 'Errore di rete durante l\'invio dell\'email';
+});
+}
+
+// Chiudi modal quando clicchi fuori (opzionale)
+window.addEventListener('click', function(e) {
+const emailModal = document.getElementById('emailModal');
+const vipBenefitsModal = document.getElementById('vipBenefitsModal');
+const editVIPModal = document.getElementById('editVIPModal');
+
+if (e.target === emailModal) {
+closeEmailModal();
+}
+if (e.target === vipBenefitsModal) {
+closeVIPBenefitsModal();
+}
+if (e.target === editVIPModal) {
+closeEditVIPModal();
+}
+});        
+        
+
+// Logout
+function logout() {
+fetch('logout_client.php', { method: 'POST' })
+.then(() => {
+window.location.href = 'index.html';
+});
+}
+</script>
+</body>
+</html>

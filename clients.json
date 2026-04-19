@@ -1,0 +1,61 @@
+[
+    {
+        "firstName": "alessandro",
+        "lastName": "demontis",
+        "phone": "3280875031",
+        "email": "ademontis@hotmail.com",
+        "passwordHash": "$2y$10$\/9VfFeBC\/6FhMoJqUz3.xul.q3JaQiL8.FYFZC5ude3.KqaOKK3F6",
+        "my_bookings": [
+            {
+                "date": "2025-09-03",
+                "time": "13:00",
+                "day": "Mercoled\u00ec",
+                "clientName": "alessandro",
+                "clientSurname": "demontis",
+                "clientEmail": "ademontis@hotmail.com",
+                "clientPhone": "3280875031",
+                "service": "Manicure",
+                "notes": "",
+                "durata": 30,
+                "prezzo": 25
+            },
+            {
+                "date": "2025-08-30",
+                "time": "14:00",
+                "day": "Sabato",
+                "clientName": "alessandro",
+                "clientSurname": "demontis",
+                "clientEmail": "ademontis@hotmail.com",
+                "clientPhone": "3280875031",
+                "service": "Pedicure estetica",
+                "notes": "",
+                "durata": 30,
+                "prezzo": 25
+            }
+        ],
+        "level": "admin"
+    },
+    {
+        "firstName": "alessio",
+        "lastName": "ruiu",
+        "phone": "3280875031",
+        "email": "keropiboy@yahoo.com",
+        "passwordHash": "$2y$10$xIVWmssU66loY3LBWOVjaeJ2sOKQHJ9jcsMFOgLQ5HkUSMdu8cp\/e",
+        "my_bookings": [
+            {
+                "date": "2025-10-14",
+                "time": "11:00",
+                "day": "Marted\u00ec",
+                "clientName": "alessio",
+                "clientSurname": "ruiu",
+                "clientEmail": "keropiboy@yahoo.com",
+                "clientPhone": "3280875031",
+                "service": "Massaggio Linfodrenante",
+                "notes": "",
+                "durata": 40,
+                "prezzo": 35
+            }
+        ],
+        "level": "client"
+    }
+]

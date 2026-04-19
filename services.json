@@ -1,0 +1,77 @@
+[
+    {
+        "servizio": "Massaggio Relax Easy",
+        "durata": 40,
+        "prezzo": 35
+    },
+    {
+        "servizio": "Massaggio Linfodrenante",
+        "durata": 40,
+        "prezzo": 35
+    },
+    {
+        "servizio": "Massaggio Decontratturante",
+        "durata": 30,
+        "prezzo": 30
+    },
+    {
+        "servizio": "Trattamento Viso Antiage",
+        "durata": 45,
+        "prezzo": 60
+    },
+    {
+        "servizio": "Pulizia Viso Profonda",
+        "durata": 60,
+        "prezzo": 70
+    },
+    {
+        "servizio": "Trattamento Viso Illuminante",
+        "durata": 45,
+        "prezzo": 60
+    },
+    {
+        "servizio": "Manicure",
+        "durata": 35,
+        "prezzo": 25
+    },
+    {
+        "servizio": "Manicure + Ricostruzione",
+        "durata": 50,
+        "prezzo": 50
+    },
+    {
+        "servizio": "Pedicure estetica",
+        "durata": 30,
+        "prezzo": 25
+    },
+    {
+        "servizio": "Pedicure curativa",
+        "durata": 30,
+        "prezzo": 30
+    },
+    {
+        "servizio": "Massaggio Relax Full",
+        "durata": 60,
+        "prezzo": 60
+    },
+    {
+        "servizio": "Presso solo gambe (singola seduta)",
+        "durata": 45,
+        "prezzo": 30
+    },
+    {
+        "servizio": "Presso solo gambe (pacchetto 5 sedute)",
+        "durata": 225,
+        "prezzo": 130
+    },        
+    {
+        "servizio": "Presso gambe/addome (singola seduta)",
+        "durata": 45,
+        "prezzo": 45
+    },        
+    {
+        "servizio": "Presso gambe/addome (pacchetto 5 sedute)",
+        "durata": 225,
+        "prezzo": 200
+    }
+]
